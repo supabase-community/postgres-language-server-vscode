@@ -7,31 +7,18 @@ import {
 import { logger } from "./logger";
 
 /**
- * This function retrieves a setting from the workspace configuration.
- * Settings are looked up first under the "postgres-language-server", then under the "postgrestools" prefix.
- *
- * @param key The key of the setting to retrieve
+ * This function retrieves the workspace configuration under the "postgres-language-server" prefix.
  */
 export const getFullConfig = (
   options: {
     scope?: ConfigurationScope;
   } = {}
-): {
-  postgrestools: WorkspaceConfiguration | undefined;
-  postgresLanguageServer: WorkspaceConfiguration | undefined;
-} => {
-  return {
-    postgrestools: workspace.getConfiguration("postgrestools", options.scope),
-    postgresLanguageServer: workspace.getConfiguration(
-      "postgres-language-server",
-      options.scope
-    ),
-  };
+): WorkspaceConfiguration => {
+  return workspace.getConfiguration("postgres-language-server", options.scope);
 };
 
 /**
- * This function retrieves a setting from the workspace configuration.
- * Settings are looked up first under the "postgres-language-server", then under the "postgrestools" prefix.
+ * This function retrieves a setting under the "postgres-language-server" prefix from the workspace configuration.
  *
  * @param key The key of the setting to retrieve
  */
@@ -41,28 +28,17 @@ export const getConfig = <T>(
     scope?: ConfigurationScope;
   } = {}
 ): T | undefined => {
-  const newValue = workspace
+  const value = workspace
     .getConfiguration("postgres-language-server", options.scope)
     .get<T>(key);
 
-  logger.debug(`Setting '${key}' in new config: ${newValue}`);
+  logger.debug(`Setting '${key}': ${value}`);
 
-  if (
-    newValue !== undefined &&
-    newValue !== "" &&
-    newValue !== null &&
-    typeof newValue !== "boolean"
-  ) {
-    return newValue;
+  if (value === "" || value === null) {
+    return undefined;
   }
 
-  const oldValue = workspace
-    .getConfiguration("postgrestools", options.scope)
-    .get<T>(key);
-
-  logger.debug(`Setting '${key}' in old config: ${oldValue}`);
-
-  return oldValue;
+  return value;
 };
 
 export const isEnabledForFolder = (folder: WorkspaceFolder): boolean => {

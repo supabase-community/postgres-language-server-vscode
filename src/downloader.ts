@@ -11,7 +11,6 @@ import { state } from "./state";
 import { CONSTANTS } from "./constants";
 import { fileExists, getVersion } from "./utils";
 import { chmodSync } from "fs";
-import { hasNewName } from "./renaming";
 
 export async function downloadPglt(): Promise<Uri | null> {
   logger.debug(`Downloading Postgres Language Server`);
@@ -37,11 +36,7 @@ export async function downloadPglt(): Promise<Uri | null> {
 }
 
 async function downloadPgltVersion(version: string): Promise<void> {
-  const newNameAvailable = await hasNewName(version);
-
-  const url = newNameAvailable
-    ? `https://github.com/supabase-community/postgres-language-server/releases/download/${version}/${CONSTANTS.newPlatformSpecificReleasedAssetName}`
-    : `https://github.com/supabase-community/postgres-language-server/releases/download/${version}/${CONSTANTS.oldPlatformSpecificReleasedAssetName}`;
+  const url = `https://github.com/supabase-community/postgres-language-server/releases/download/${version}/${CONSTANTS.platformSpecificReleasedAssetName}`;
 
   logger.debug(`Attempting to download binary asset from Github`, { url });
 
@@ -53,7 +48,12 @@ async function downloadPgltVersion(version: string): Promise<void> {
         Accept: "application/octet-stream",
       },
     })
-      .then((r) => r.blob())
+      .then((r) => {
+        if (!r.ok) {
+          throw new Error(`${r.status} ${r.statusText}`);
+        }
+        return r.blob();
+      })
       .then((b) => b.arrayBuffer());
   } catch (error: unknown) {
     logger.error(`Failed to download binary`, { error });
@@ -63,9 +63,7 @@ async function downloadPgltVersion(version: string): Promise<void> {
     return;
   }
 
-  const binPath = newNameAvailable
-    ? getNewInstalledBinaryPath()
-    : getOldInstalledBinaryPath();
+  const binPath = getInstalledBinaryPath();
 
   try {
     await workspace.fs.writeFile(binPath, new Uint8Array(binary));
@@ -86,31 +84,27 @@ export async function getDownloadedBinary(): Promise<{
 } | null> {
   logger.debug(`Getting downloaded version`);
 
-  for (const bin of [
-    getNewInstalledBinaryPath(),
-    getOldInstalledBinaryPath(),
-  ]) {
-    if (await fileExists(bin)) {
-      const version = await getVersion(bin);
-      if (!version) {
-        throw new Error("Just verified file exists, but it doesn't anymore.");
-      }
+  const bin = getInstalledBinaryPath();
 
-      logger.debug(`Found downloaded version and binary`, {
-        path: bin.fsPath,
-        version,
-      });
-
-      return {
-        binPath: bin,
-        version,
-      };
-    } else {
-      logger.info(`Downloaded binary does not exist:`, { binPath: bin });
-    }
+  if (!(await fileExists(bin))) {
+    logger.info(`Downloaded binary does not exist:`, { binPath: bin });
+    return null;
   }
 
-  return null;
+  const version = await getVersion(bin);
+  if (!version) {
+    throw new Error("Just verified file exists, but it doesn't anymore.");
+  }
+
+  logger.debug(`Found downloaded version and binary`, {
+    path: bin.fsPath,
+    version,
+  });
+
+  return {
+    binPath: bin,
+    version,
+  };
 }
 
 async function promptVersionToDownload() {
@@ -162,18 +156,10 @@ async function promptVersionToDownload() {
   });
 }
 
-function getOldInstalledBinaryPath() {
+function getInstalledBinaryPath() {
   return Uri.joinPath(
     state.context.globalStorageUri,
     CONSTANTS.globalStorageFolderForBinary,
-    CONSTANTS.oldPlatformSpecificBinaryName
-  );
-}
-
-function getNewInstalledBinaryPath() {
-  return Uri.joinPath(
-    state.context.globalStorageUri,
-    CONSTANTS.globalStorageFolderForBinary,
-    CONSTANTS.newPlatformSpecificBinaryName
+    CONSTANTS.platformSpecificBinaryName
   );
 }

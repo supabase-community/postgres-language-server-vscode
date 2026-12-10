@@ -4,7 +4,7 @@ A multi-root workspace that specifies the binary and overwrites the config file 
 
 ## Expectations
 
-The extension should not ask for any binaries and work out of the box (the binary is aarch64 darwin). It should ignore the separate project's `postgrestools.jsonc` files and only use the database specified in the `config/postgrestools.jsonc`.
+The extension should not ask for any binaries and work out of the box (the binary is aarch64 darwin). It should ignore the separate project's `postgres-language-server.jsonc` files and only use the database specified in the `config/postgres-language-server.jsonc`.
 
 ## Test protocol
 

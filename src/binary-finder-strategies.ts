@@ -120,7 +120,7 @@ export const vsCodeSettingsStrategy: BinaryFindStrategy = {
  * Search the binary in node modules.
  * Search for the sub-packages that the binary tries to use with npm.
  * Use node's `createRequire` – what's that?
- * Resolve the *main* package.json – the one used by @postgres-language-server/cli or `@postgrestools/postgrestools`.
+ * Resolve the *main* package.json – the one used by `@postgres-language-server/cli`.
  * In those node_modules, you should see the installed optional dependency.
  */
 export const nodeModulesStrategy: BinaryFindStrategy = {
@@ -135,83 +135,68 @@ export const nodeModulesStrategy: BinaryFindStrategy = {
       return null;
     }
 
-    for (const [pkgname, nodePkgName, binaryName] of [
-      [
-        CONSTANTS.newPackageName,
-        CONSTANTS.newPlatformSpecificNodePackageName,
-        CONSTANTS.newPlatformSpecificBinaryName,
-      ],
-      [
-        CONSTANTS.oldPackageName,
-        CONSTANTS.oldPlatformSpecificNodePackageName,
-        CONSTANTS.oldPlatformSpecificBinaryName,
-      ],
-    ] satisfies [string, string | undefined, string][]) {
-      const postgresLanguageServerPackageNameJson = `${pkgname}/package.json`;
+    const postgresLanguageServerPackageNameJson = `${CONSTANTS.packageName}/package.json`;
 
-      logger.info(`Searching for node_modules package`, {
-        postgresLanguageServerPackageNameJson,
-      });
+    logger.info(`Searching for node_modules package`, {
+      postgresLanguageServerPackageNameJson,
+    });
 
-      let requirePgltPackage: NodeJS.Require;
-      try {
-        /**
-         * Create a scoped require function that can require modules from the
-         * package installed via npm.
-         *
-         * We're essentially searching for the installed package in the current dir, and requiring from its node_modules.
-         * `package.json` serves as a target to resolve the root of the package.
-         */
-        requirePgltPackage = createRequire(
-          require.resolve(postgresLanguageServerPackageNameJson, {
-            paths: [path.fsPath], // note: global ~/.node_modules is always searched
-          })
-        );
-      } catch (err: unknown) {
-        if (
-          err instanceof Error &&
-          err.message.toLowerCase().includes("cannot find module")
-        ) {
-          logger.debug(`User does not have the package installed`);
-          continue;
-        } else {
-          throw err;
-        }
-      }
-
-      logger.debug("Created require function!");
-
-      if (nodePkgName === undefined) {
-        logger.debug(
-          `No package for current platform available in node_modules`,
-          {
-            os: process.platform,
-            arch: process.arch,
-          }
-        );
+    let requirePgltPackage: NodeJS.Require;
+    try {
+      /**
+       * Create a scoped require function that can require modules from the
+       * package installed via npm.
+       *
+       * We're essentially searching for the installed package in the current dir, and requiring from its node_modules.
+       * `package.json` serves as a target to resolve the root of the package.
+       */
+      requirePgltPackage = createRequire(
+        require.resolve(postgresLanguageServerPackageNameJson, {
+          paths: [path.fsPath], // note: global ~/.node_modules is always searched
+        })
+      );
+    } catch (err: unknown) {
+      if (
+        err instanceof Error &&
+        err.message.toLowerCase().includes("cannot find module")
+      ) {
+        logger.debug(`User does not have the package installed`);
         return null;
+      } else {
+        throw err;
       }
-
-      logger.debug(
-        `Resolving bin package at nested ${nodePkgName}/package.json`
-      );
-
-      const binPackage = dirname(
-        requirePgltPackage.resolve(`${nodePkgName}/package.json`)
-      );
-
-      logger.debug(`Resolved binpackage`, { binPackage });
-
-      const binPath = join(binPackage, binaryName);
-      const bin = Uri.file(binPath);
-
-      if (await fileExists(bin)) {
-        return bin;
-      }
-      logger.debug(
-        `Unable to find Postgres Language Server in path ${binPath}`
-      );
     }
+
+    logger.debug("Created require function!");
+
+    const nodePkgName = CONSTANTS.platformSpecificNodePackageName;
+
+    if (nodePkgName === undefined) {
+      logger.debug(
+        `No package for current platform available in node_modules`,
+        {
+          os: process.platform,
+          arch: process.arch,
+        }
+      );
+      return null;
+    }
+
+    logger.debug(`Resolving bin package at nested ${nodePkgName}/package.json`);
+
+    const binPackage = dirname(
+      requirePgltPackage.resolve(`${nodePkgName}/package.json`)
+    );
+
+    logger.debug(`Resolved binpackage`, { binPackage });
+
+    const binPath = join(binPackage, CONSTANTS.platformSpecificBinaryName);
+    const bin = Uri.file(binPath);
+
+    if (await fileExists(bin)) {
+      return bin;
+    }
+    logger.debug(`Unable to find Postgres Language Server in path ${binPath}`);
 
     return null;
   },
@@ -249,51 +234,40 @@ export const yarnPnpStrategy: BinaryFindStrategy = {
       /**
        * Issue a request to the Postgres Language Server package.json from the current dir.
        */
-      for (const [pkgname, nodePkgName, binaryName] of [
-        [
-          CONSTANTS.newPackageName,
-          CONSTANTS.newPlatformSpecificNodePackageName,
-          CONSTANTS.newPlatformSpecificBinaryName,
-        ],
-        [
-          CONSTANTS.oldPackageName,
-          CONSTANTS.oldPlatformSpecificNodePackageName,
-          CONSTANTS.oldPlatformSpecificBinaryName,
-        ],
-      ]) {
-        if (nodePkgName === undefined) {
-          logger.debug(
-            `No node package for current platform available in yarn pnp`,
-            {
-              os: process.platform,
-              arch: process.arch,
-            }
-          );
-          continue;
-        }
+      const nodePkgName = CONSTANTS.platformSpecificNodePackageName;
 
-        // yarn api will throw if we require a pkg that is not listed in package.json
-        try {
-          const packageJson = yarnPnpApi.resolveRequest(
-            `${pkgname}/package.json`,
-            path.fsPath
-          );
+      if (nodePkgName === undefined) {
+        logger.debug(
+          `No node package for current platform available in yarn pnp`,
+          {
+            os: process.platform,
+            arch: process.arch,
+          }
+        );
+        continue;
+      }
 
-          /**
-           * Return URI to the platform-specific binary that the found main package depends on.
-           */
-          return Uri.file(
-            yarnPnpApi.resolveRequest(
-              `${nodePkgName}/${binaryName}`,
-              packageJson
-            )
-          );
-        } catch {
-          logger.debug(
-            `Unable to find package ${pkgname} via Yarn Plug'n'Play API`
-          );
-          continue;
-        }
+      // yarn api will throw if we require a pkg that is not listed in package.json
+      try {
+        const packageJson = yarnPnpApi.resolveRequest(
+          `${CONSTANTS.packageName}/package.json`,
+          path.fsPath
+        );
+
+        /**
+         * Return URI to the platform-specific binary that the found main package depends on.
+         */
+        return Uri.file(
+          yarnPnpApi.resolveRequest(
+            `${nodePkgName}/${CONSTANTS.platformSpecificBinaryName}`,
+            packageJson
+          )
+        );
+      } catch {
+        logger.debug(
+          `Unable to find package ${CONSTANTS.packageName} via Yarn Plug'n'Play API`
+        );
+        continue;
       }
     }
 
@@ -322,15 +296,13 @@ export const pathEnvironmentVariableStrategy: BinaryFindStrategy = {
     for (const dir of pathEnv.split(delimiter)) {
       logger.debug(`Checking ${dir}`);
 
-      for (const bname of [
-        CONSTANTS.newPlatformSpecificBinaryName,
-        CONSTANTS.oldPlatformSpecificBinaryName,
-      ]) {
-        const bin = Uri.joinPath(Uri.file(dir), bname);
+      const bin = Uri.joinPath(
+        Uri.file(dir),
+        CONSTANTS.platformSpecificBinaryName
+      );
 
-        if (await fileExists(bin)) {
-          return bin;
-        }
+      if (await fileExists(bin)) {
+        return bin;
       }
     }
 

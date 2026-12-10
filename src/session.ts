@@ -24,7 +24,6 @@ import { state } from "./state";
 import { daysToMs, fileExists, fileIsExecutable, getVersion } from "./utils";
 import { CONSTANTS, OperatingMode } from "./constants";
 import { getConfig, isEnabledForFolder } from "./config";
-import { hasNewName, updateAndRenamingMessageForKind } from "./renaming";
 
 export type Session = {
   bin: Uri;
@@ -75,7 +74,7 @@ export const createSession = async (
   if (Date.now() - new Date(lastNotifiedOfUpdate).getTime() > daysToMs(3)) {
     if (state.releases.versionOutdated(version)) {
       window.showInformationMessage(
-        updateAndRenamingMessageForKind(findResult.kind)
+        "A new version of the Postgres Language Server is available!"
       );
     }
 
@@ -151,7 +150,7 @@ const copyBinaryToTemporaryLocation = async (
   const location = Uri.joinPath(
     state.context.globalStorageUri,
     CONSTANTS.globalStorageFolderTmp,
-    CONSTANTS.newPlatformSpecificBinaryName.replace(
+    CONSTANTS.platformSpecificBinaryName.replace(
       "postgres-language-server",
       `postgres-language-server-${version}`
     )
