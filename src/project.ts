@@ -24,7 +24,7 @@ export async function getActiveProjectsForMultiRoot(
 
     if (globalConfigSetting && globalConfigSetting.startsWith(".")) {
       window.showErrorMessage(
-        "Relative paths to the `postgres-language-server.jsonc` or `postgrestools.jsonc` file in a multi-root workspace are not supported. Please use an absolute path in your `*.code-workspace` file."
+        "Relative paths to the `postgres-language-server.jsonc` file in a multi-root workspace are not supported. Please use an absolute path in your `*.code-workspace` file."
       );
       return [];
     }
@@ -56,20 +56,12 @@ export async function getActiveProjectsForMultiRoot(
       }
 
       if (!globalConfig) {
-        const defaultConfigPathNew = Uri.joinPath(
+        const defaultConfigPath = Uri.joinPath(
           folder.uri,
           "postgres-language-server.jsonc"
         );
-        const defaultConfigPathOld = Uri.joinPath(
-          folder.uri,
-          "postgrestools.jsonc"
-        );
 
-        const hasDefaultConfig =
-          (await fileExists(defaultConfigPathNew)) ||
-          (await fileExists(defaultConfigPathOld));
-
-        if (!hasDefaultConfig) {
+        if (!(await fileExists(defaultConfigPath))) {
           logger.info(
             `Project does not have a config file at default path and is therefore excluded from multi-root workspace.`,
             {
@@ -108,14 +100,7 @@ export async function getActiveProjectForSingleRoot(
   } else {
     logger.info("User did not specify path to config file. Using default.");
 
-    const newDefault = Uri.joinPath(
-      first.uri,
-      "postgres-language-server.jsonc"
-    );
-
-    const oldDefault = Uri.joinPath(first.uri, "postgrestools.jsonc");
-
-    configPath = (await fileExists(newDefault)) ? newDefault : oldDefault;
+    configPath = Uri.joinPath(first.uri, "postgres-language-server.jsonc");
   }
 
   if (!(await fileExists(configPath))) {

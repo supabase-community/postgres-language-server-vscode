@@ -32,7 +32,7 @@ const LOCAL_STRATEGIES: Strategy[] = [
     strategy: vsCodeSettingsStrategy,
     onSuccess: (uri) =>
       logger.debug(
-        `Found Binary in VSCode Settings (postgres-language-server.bin) or (postgrestools.bin)`,
+        `Found Binary in VSCode Settings (postgres-language-server.bin)`,
         {
           path: uri.fsPath,
         }

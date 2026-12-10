@@ -88,14 +88,14 @@ export class UserFacingCommands {
 
     let logdir;
 
-    if (process.env.PGT_LOG_PATH) {
-      logdir = Uri.file(process.env.PGT_LOG_PATH);
+    if (process.env.PGLS_LOG_PATH) {
+      logdir = Uri.file(process.env.PGLS_LOG_PATH);
     } else {
       /*
        * Logs are placed at different locations based on the platform.
-       * Linux: /home/alice/.cache/pgt
-       * Win: C:\Users\Alice\AppData\Local\supabase-community\pgt\cache
-       * Mac: /Users/Alice/Library/Caches/dev.supabase-community.pgt
+       * Linux: /home/alice/.cache/pgls/pgls-logs
+       * Win: C:\Users\Alice\AppData\Local\supabase-community\pgls\cache\pgls-logs
+       * Mac: /Users/Alice/Library/Caches/dev.supabase-community.pgls/pgls-logs
        */
       switch (process.platform) {
         case "darwin": {
@@ -104,13 +104,14 @@ export class UserFacingCommands {
               os.homedir(),
               "Library",
               "Caches",
-              "dev.supabase-community.pgt"
+              "dev.supabase-community.pgls",
+              "pgls-logs"
             )
           );
           break;
         }
         case "linux": {
-          logdir = Uri.file(join(os.homedir(), ".cache", "pgt"));
+          logdir = Uri.file(join(os.homedir(), ".cache", "pgls", "pgls-logs"));
           break;
         }
         case "win32": {
@@ -120,8 +121,9 @@ export class UserFacingCommands {
               "AppData",
               "Local",
               "supabase-community",
-              "pgt",
-              "cache"
+              "pgls",
+              "cache",
+              "pgls-logs"
             )
           );
           break;

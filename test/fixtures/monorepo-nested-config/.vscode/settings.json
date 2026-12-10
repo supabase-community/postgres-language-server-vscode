@@ -1,4 +1,4 @@
 {
-  "postgrestools.configFile": "/packages/service-a/postgrestools.jsonc",
-  "postgrestools.allowDownloadPrereleases": true,
+  "postgres-language-server.configFile": "/packages/service-a/postgres-language-server.jsonc",
+  "postgres-language-server.allowDownloadPrereleases": true,
 }

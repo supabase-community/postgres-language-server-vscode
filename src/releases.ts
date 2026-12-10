@@ -129,7 +129,7 @@ async function fromGithub(): Promise<Release[]> {
     queryParams.append("per_page", perPage.toString());
 
     const response = await fetch(
-      `https://api.github.com/repos/supabase-community/postgres_lsp/releases?${queryParams.toString()}`,
+      `https://api.github.com/repos/supabase-community/postgres-language-server/releases?${queryParams.toString()}`,
       {
         method: "GET",
         headers: {

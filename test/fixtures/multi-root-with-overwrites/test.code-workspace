@@ -11,7 +11,7 @@
     }
   ],
   "settings": {
-    "postgrestools.bin": "Users/JulianDomke/dev_projects/pglt-vscode/test/fixtures/multi-root-with-overwrites/config/bin/postgrestools",
-    "postgrestools.configFile": "/Users/JulianDomke/dev_projects/pglt-vscode/test/fixtures/multi-root-with-overwrites/config/postgrestools.jsonc"
+    "postgres-language-server.bin": "Users/JulianDomke/dev_projects/pglt-vscode/test/fixtures/multi-root-with-overwrites/config/bin/postgres-language-server",
+    "postgres-language-server.configFile": "/Users/JulianDomke/dev_projects/pglt-vscode/test/fixtures/multi-root-with-overwrites/config/postgres-language-server.jsonc"
   }
 }

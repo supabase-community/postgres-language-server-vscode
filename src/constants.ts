@@ -7,28 +7,13 @@ export enum OperatingMode {
   MultiRoot = "multi_root",
 }
 
-const newPackageName = "@postgres-language-server/cli";
-const oldPackageName = "@postgrestools/postgrestools";
+const packageName = "@postgres-language-server/cli";
 
 /**
  * platform and arch are values injected into the node runtime.
  * We use the values documented on https://nodejs.org.
  */
-const OLD_PACKAGE_NAMES: Record<string, Record<string, string>> = {
-  win32: {
-    x64: `@postgrestools/cli-x86_64-windows-msvc`,
-    arm64: `@postgrestools/cli-aarch64-windows-msvc`,
-  },
-  darwin: {
-    x64: `@postgrestools/cli-x86_64-apple-darwin`,
-    arm64: `@postgrestools/cli-aarch64-apple-darwin`,
-  },
-  linux: {
-    x64: `@postgrestools/cli-x86_64-linux-gnu`,
-    arm64: `@postgrestools/cli-aarch64-linux-gnu`,
-  },
-};
-const NEW_PACKAGE_NAMES: Record<string, Record<string, string>> = {
+const PACKAGE_NAMES: Record<string, Record<string, string>> = {
   win32: {
     x64: `@postgres-language-server/cli-x86_64-windows-msvc`,
     arm64: `@postgres-language-server/cli-aarch64-windows-msvc`,
@@ -55,14 +40,11 @@ const archMappings: Record<string, string> = {
 };
 
 const _CONSTANTS = {
-  displayName: packageJson.name,
+  displayName: packageJson.displayName,
 
   activationTimestamp: Date.now(),
 
-  oldPlatformSpecificBinaryName: (() => {
-    return `postgrestools${process.platform === "win32" ? ".exe" : ""}`;
-  })(),
-  newPlatformSpecificBinaryName: (() => {
+  platformSpecificBinaryName: (() => {
     return `postgres-language-server${
       process.platform === "win32" ? ".exe" : ""
     }`;
@@ -71,49 +53,19 @@ const _CONSTANTS = {
   /**
    * The name under which Postgres Language Server is published on npm.
    */
-  oldPackageName,
-  newPackageName,
+  packageName,
 
-  oldPlatformSpecificNodePackageName: (() => {
+  platformSpecificNodePackageName: (() => {
     const platform: string = process.platform;
     const arch: string = process.arch;
 
-    const pkg = OLD_PACKAGE_NAMES[platform]?.[arch];
-
-    // TS won't pick up on the possibility of this being undefined
-    return pkg as string | undefined;
-  })(),
-  newPlatformSpecificNodePackageName: (() => {
-    const platform: string = process.platform;
-    const arch: string = process.arch;
-
-    const pkg = NEW_PACKAGE_NAMES[platform]?.[arch];
+    const pkg = PACKAGE_NAMES[platform]?.[arch];
 
     // TS won't pick up on the possibility of this being undefined
     return pkg as string | undefined;
   })(),
 
-  oldPlatformSpecificReleasedAssetName: (() => {
-    let assetName = "postgrestools";
-
-    for (const [nodeArch, rustArch] of Object.entries(archMappings)) {
-      if (nodeArch === process.arch) {
-        assetName += `_${rustArch}`;
-      }
-    }
-
-    for (const [nodePlatform, rustPlatform] of Object.entries(
-      platformMappings
-    )) {
-      if (nodePlatform === process.platform) {
-        assetName += `-${rustPlatform}`;
-      }
-    }
-
-    return assetName;
-  })(),
-
-  newPlatformSpecificReleasedAssetName: (() => {
+  platformSpecificReleasedAssetName: (() => {
     let assetName = "postgres-language-server";
 
     for (const [nodeArch, rustArch] of Object.entries(archMappings)) {

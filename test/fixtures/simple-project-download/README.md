@@ -1,10 +1,10 @@
 # Simple Project
 
-A bread-and-butter project with a `postgrestools.jsonc` on top level and SQL files in the `src` folder.
+A bread-and-butter project with a `postgres-language-server.jsonc` on top level and SQL files in the `src` folder.
 
 ## Expectations
 
-The extension should recognize the `postgrestools.jsonc` file and connect with the right database.
+The extension should recognize the `postgres-language-server.jsonc` file and connect with the right database.
 
 ## Test protocol
 

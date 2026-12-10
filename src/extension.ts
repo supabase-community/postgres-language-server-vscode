@@ -68,18 +68,13 @@ const registerUserFacingCommands = () => {
 
 /**
  * This function sets up a listener for configuration changes in the `postgres-language-server`
- * or `postgrestools` namespace. When a configuration change is detected, the extension is
+ * namespace. When a configuration change is detected, the extension is
  * restarted to reflect the new configuration.
  */
 const listenForConfigurationChanges = () => {
   const debouncedConfigurationChangeHandler = debounce(
     (event: ConfigurationChangeEvent) => {
       if (event.affectsConfiguration("postgres-language-server")) {
-        logger.info("Configuration change detected.");
-        if (!["restarting", "stopping"].includes(state.state)) {
-          restart();
-        }
-      } else if (event.affectsConfiguration("postgrestools")) {
         logger.info("Configuration change detected.");
         if (!["restarting", "stopping"].includes(state.state)) {
           restart();
